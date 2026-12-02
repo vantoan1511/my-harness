@@ -190,10 +190,11 @@ def run_gh_graphql(query: str, variables: Optional[dict] = None) -> dict:
 
 def _query_project_items(project_id: str) -> list:
     query = """
-    query($projectId: ID!) {
+    query($projectId: ID!, $cursor: String) {
       node(id: $projectId) {
         ... on ProjectV2 {
-          items(first: 100) {
+          items(first: 100, after: $cursor) {
+            pageInfo { hasNextPage endCursor }
             nodes {
               id
               content { ... on Issue { number title body state } }
@@ -210,8 +211,18 @@ def _query_project_items(project_id: str) -> list:
       }
     }
     """
-    data = run_gh_graphql(query, {"projectId": project_id})
-    return ((data.get("node") or {}).get("items") or {}).get("nodes") or []
+    all_nodes = []
+    cursor = None
+    while True:
+        data = run_gh_graphql(query, {"projectId": project_id, "cursor": cursor})
+        items_conn = (data.get("node") or {}).get("items") or {}
+        nodes = items_conn.get("nodes") or []
+        all_nodes.extend(nodes)
+        page_info = items_conn.get("pageInfo") or {}
+        if not page_info.get("hasNextPage") or not page_info.get("endCursor"):
+            break
+        cursor = page_info["endCursor"]
+    return all_nodes
 
 
 def _find_project_item_id(items: list, issue_number: int) -> Optional[str]:
@@ -289,18 +300,20 @@ def cmd_check_ready(args) -> int:
     return 0 if result["is_clear"] else 2
 
 
-def _resolve_project_item(issue_number: int) -> tuple:
+def _resolve_project_item(issue_number: int, item_id: Optional[str] = None) -> tuple:
     repo_root = find_repo_root()
     cfg = _require_project_config(repo_root)
+    if item_id:
+        return cfg, item_id
     items = _query_project_items(cfg["project_id"])
-    item_id = _find_project_item_id(items, issue_number)
-    if not item_id:
+    resolved_id = _find_project_item_id(items, issue_number)
+    if not resolved_id:
         raise RuntimeError(f"Issue #{issue_number} not found in Project")
-    return cfg, item_id
+    return cfg, resolved_id
 
 
 def cmd_set_status(args) -> int:
-    cfg, item_id = _resolve_project_item(args.issue_number)
+    cfg, item_id = _resolve_project_item(args.issue_number, getattr(args, "item_id", None))
     status_field = cfg["fields"].get("Status", {})
     option_id = (status_field.get("options") or {}).get(args.status_name)
     if not status_field.get("id") or not option_id:
@@ -310,8 +323,19 @@ def cmd_set_status(args) -> int:
     return 0
 
 
+def cmd_set_priority(args) -> int:
+    cfg, item_id = _resolve_project_item(args.issue_number, getattr(args, "item_id", None))
+    priority_field = cfg["fields"].get("Priority", {})
+    option_id = (priority_field.get("options") or {}).get(args.priority_name)
+    if not priority_field.get("id") or not option_id:
+        raise RuntimeError(f"Unknown Priority option '{args.priority_name}'")
+    _update_field_value(cfg["project_id"], item_id, priority_field["id"], {"singleSelectOptionId": option_id})
+    print(json.dumps({"issue": args.issue_number, "priority": args.priority_name, "updated": True}))
+    return 0
+
+
 def cmd_assign_sprint(args) -> int:
-    cfg, item_id = _resolve_project_item(args.issue_number)
+    cfg, item_id = _resolve_project_item(args.issue_number, getattr(args, "item_id", None))
     sprint_field = cfg["fields"].get("Sprint", {})
     iteration = (sprint_field.get("iterations") or {}).get(args.sprint_title)
     if not sprint_field.get("id") or not iteration:
@@ -380,10 +404,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("set-status", help="Update Status field for a Project issue")
     p_status.add_argument("issue_number", type=int, help="GitHub issue number")
     p_status.add_argument("status_name", help="Target status (e.g. Todo, In Progress, Done)")
+    p_status.add_argument("--item-id", default=None, help="Optional ProjectV2Item ID to skip lookup")
+
+    p_priority = sub.add_parser("set-priority", help="Update Priority field for a Project issue")
+    p_priority.add_argument("issue_number", type=int, help="GitHub issue number")
+    p_priority.add_argument("priority_name", help="Target priority (e.g. P0 - Critical, P1 - High)")
+    p_priority.add_argument("--item-id", default=None, help="Optional ProjectV2Item ID to skip lookup")
 
     p_sprint = sub.add_parser("assign-sprint", help="Assign Sprint and sync Start/Target Roadmap dates")
     p_sprint.add_argument("issue_number", type=int, help="GitHub issue number")
     p_sprint.add_argument("sprint_title", help="Sprint title (e.g. 2026.11.A)")
+    p_sprint.add_argument("--item-id", default=None, help="Optional ProjectV2Item ID to skip lookup")
 
     p_rollup = sub.add_parser("rollup-epic", help="Recalculate Epic Start/Target dates from child tickets")
     p_rollup.add_argument("epic_number", type=int, help="Parent Epic issue number")
@@ -398,6 +429,7 @@ def main() -> int:
         "sync": cmd_sync,
         "check-ready": cmd_check_ready,
         "set-status": cmd_set_status,
+        "set-priority": cmd_set_priority,
         "assign-sprint": cmd_assign_sprint,
         "rollup-epic": cmd_rollup_epic,
     }
