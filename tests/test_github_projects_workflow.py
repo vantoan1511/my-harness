@@ -197,6 +197,63 @@ class TestGhProjectScript(unittest.TestCase):
         self.assertEqual(loaded_full["project_name"], "demo")
         self.assertEqual(gh_project.load_project_config(fake_repo), sample_cfg)
 
+    def test_query_project_items_paginates_all_pages(self):
+        gh_project = _load_gh_project()
+        calls = []
+
+        def fake_graphql(query, variables=None):
+            calls.append(variables)
+            if variables.get("cursor") is None:
+                return {
+                    "node": {
+                        "items": {
+                            "pageInfo": {"hasNextPage": True, "endCursor": "CUR_1"},
+                            "nodes": [{"id": "PVTI_1", "content": {"number": 101}}],
+                        }
+                    }
+                }
+            return {
+                "node": {
+                    "items": {
+                        "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        "nodes": [{"id": "PVTI_2", "content": {"number": 634}}],
+                    }
+                }
+            }
+
+        with patch.object(gh_project, "run_gh_graphql", side_effect=fake_graphql):
+            items = gh_project._query_project_items("PVT_123")
+
+        self.assertEqual(len(calls), 2)
+        self.assertIsNone(calls[0]["cursor"])
+        self.assertEqual(calls[1]["cursor"], "CUR_1")
+        self.assertEqual(gh_project._find_project_item_id(items, 634), "PVTI_2")
+
+    def test_set_priority_with_explicit_item_id_skips_query(self):
+        gh_project = _load_gh_project()
+        fake_cfg = {
+            "project_id": "PVT_123",
+            "fields": {
+                "Priority": {
+                    "id": "FIELD_PRI",
+                    "options": {"P1 - High": "OPT_P1"},
+                }
+            },
+        }
+        args = gh_project.build_parser().parse_args(
+            ["set-priority", "636", "P1 - High", "--item-id", "PVTI_636"]
+        )
+        with patch.object(gh_project, "_require_project_config", return_value=fake_cfg), \
+             patch.object(gh_project, "_query_project_items") as mock_query, \
+             patch.object(gh_project, "_update_field_value") as mock_update:
+            rc = gh_project.cmd_set_priority(args)
+
+        self.assertEqual(rc, 0)
+        mock_query.assert_not_called()
+        mock_update.assert_called_once_with(
+            "PVT_123", "PVTI_636", "FIELD_PRI", {"singleSelectOptionId": "OPT_P1"}
+        )
+
 
 class TestGitHubProjectsSkillsAndWorkflow(unittest.TestCase):
     def setUp(self):
