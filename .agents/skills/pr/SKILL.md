@@ -142,11 +142,13 @@ Use this default format:
 
 ### Create the PR
 
+Always write the multi-line Markdown PR body to a temporary/scratch file first and pass `--body-file` (never pass multi-line Markdown with backticks inline via `--body`, which breaks quoting on Windows PowerShell 5.1):
+
 ```bash
 gh pr create \
   --title "<PR title>" \
   --base <base-branch> \
-  --body "<PR body>"
+  --body-file <path-to-pr-body.md>
   # Add --draft if the --draft flag was parsed from $ARGUMENTS
 ```
 
@@ -161,7 +163,7 @@ gh pr checks --json name,state,bucket 2>$null || true
 ```
 
 When a `GitHub Issue` (`#<issue>`) was linked:
-- **If `<base>` equals the repository default branch** and `closingIssuesReferences` is empty, update the PR body (`gh pr edit <number> --body ...`) so `Closes #<issue>` is recognized.
+- **If `<base>` equals the repository default branch** and `closingIssuesReferences` is empty, update the PR body (`gh pr edit <number> --body-file <path-to-pr-body.md>`) so `Closes #<issue>` is recognized.
 - **If `<base>` is a non-default branch (e.g., `feat/*`, `develop`, `release/*`)**: GitHub ignores `Closes #<issue>` auto-linking and auto-closing on non-default base branches (`closingIssuesReferences` stays empty). Keep `Closes #<issue>` in the PR body for traceability, and post a cross-reference comment on the issue:
   ```bash
   gh issue comment <issue> --body "Linked PR #<pr-number> (targeting \`<base>\`): <pr-url>"

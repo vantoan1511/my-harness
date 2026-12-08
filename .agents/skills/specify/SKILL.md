@@ -87,10 +87,11 @@ Identify:
 - Review existing recipes in `.agents/references/recipes/` and gotchas in `.agents/references/gotchas/`.
 
 ### 1. Locate Analogous Features & Components
-- Use `codegraph` (`codegraph_explore`) or targeted searches to find similar existing implementations.
-- If UI is involved:
-  - Inspect analogous views and components.
-  - Check component styling, design tokens, and shared layouts.
+- Use `codegraph` (`codegraph_explore`) or fast text search (`git grep -n "<pattern>" -- <path>` — prefer over `rg` or PowerShell `Select-String`, as `rg` may not be installed on Windows) to find similar existing implementations.
+- **UI Reference Gate (When UI is involved — Web or Native Desktop / GPUI)**:
+  - Inspect analogous views, components, styling, design tokens, and shared layouts.
+  - Inspect the target UI component library's stock API/examples (e.g., local Cargo registry source for `gpui-kit` or installed component package) before designing custom widgets.
+  - If the issue does not include a wireframe or screenshot reference for a non-trivial layout change, confirm the intended visual structure (ASCII sketch or user reference image) during Phase 2 before locking the plan.
 - If Backend/Data is involved:
   - Inspect existing handlers, endpoints, or data models.
   - Inspect reactive stores, state containers, and domain services.
@@ -217,9 +218,11 @@ Always confirm the working branch and how `/implement` should deliver the comple
 - Wait for user response before generating the specification and plan.
 
 ### 3. Sync Clarified Spec Back to GitHub Issue (When Working from Issue `#<number>`)
-After receiving the user's answers, update the GitHub Issue so it stays the single source of truth with refined `### Summary`, `### Acceptance Criteria` (`- [ ]`), and `### Technical Notes / Dependencies`:
-```powershell
-gh issue edit <number> --body $updatedBody
+After receiving the user's answers, update the GitHub Issue so it stays the single source of truth with refined `### Summary`, `### Acceptance Criteria` (`- [ ]`), and `### Technical Notes / Dependencies`.
+Always write multi-line Markdown bodies to a temporary/scratch file and pass `--body-file` (never inline `--body` or PowerShell here-strings with backticks, which break quoting on Windows PowerShell 5.1):
+```bash
+# Write updated Markdown body to a temp/scratch file first, then:
+gh issue edit <number> --body-file <path-to-issue-body.md>
 ```
 
 ---
