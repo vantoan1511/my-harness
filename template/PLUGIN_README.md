@@ -39,12 +39,11 @@ Whether working in TypeScript, Python, Rust, or Go, this plugin turns general AI
 - **`/code-review`**: Evaluates uncommitted changes or GitHub pull requests against the shift-left quality constitution, flagging layer violations, duplicate logic, leaky abstractions, and missing tests.
 - **`/anti-slop`**: Enforces senior-level code craft with exemplar mirroring, upfront invariant locking, strict negative constraints (no additive band-aids, defensive bloat, or speculative abstractions), and a bounded self-audit & auto-rewrite loop.
 
-### 6. Git, GitHub Projects & Delivery Workflows
-- **`/github-project-setup`**: Creates and links a GitHub Project (v2) with 2-week sprints, Roadmap dates, Priority, Board/Table/Roadmap views, and caches metadata via `gh_project.py sync`.
-- **`/github-backlog-management`**: Refines issues with codebase reconnaissance, audits sprint carryover & dependencies, assigns sprints + Roadmap dates (`gh_project.py assign-sprint`), rolls up Epic dates (`gh_project.py rollup-epic`), and updates statuses (`gh_project.py set-status`).
+### 6. Git & Delivery Workflows
 - **`/commit`**: Conventional commits with smart file staging.
 - **`/pr`**: Automated pull request generation, merge & issue closure (`Done`), and follow-up ticket triage.
 - **`/pr-changelog`**: PR and release notes summarizer based on git diffs.
+*(GitHub Project setup and backlog management are provided by the separate `github-backlog` plugin.)*
 
 ---
 

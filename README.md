@@ -129,11 +129,10 @@ Every project initialized with `my-harness` receives the complete suite of auton
 - `/simplifier`: Cleans up and simplifies recently modified code without altering functionality.
 - `/code-review [PR#]`: Dual-mode code reviewer (local uncommitted diff or GitHub PR) checking security, architecture, extensibility, and quality.
 
-### 3. Git, GitHub Projects & Delivery
-- `/github-project-setup`: Sets up a GitHub Project (v2) with 2-week sprints, Roadmap date fields, Priority field, Board/Table/Roadmap views, Epics, `.github/ISSUE_TEMPLATE/task.yml`, and caches project metadata via `gh_project.py sync`.
-- `/github-backlog-management`: Creates structured issues, runs codebase-grounded refinement & vertical slicing checks, audits sprint carryover & dependency ordering, assigns sprints with auto-synced Roadmap dates (`gh_project.py assign-sprint`), rolls up Epic Roadmap dates (`gh_project.py rollup-epic`), and transitions ticket statuses (`gh_project.py set-status`).
+### 3. Git & Delivery
 - `/commit [intent]`: Intelligent conventional commit with natural-language file staging.
 - `/pr [--draft]`: Validates preconditions, analyzes commits and diffs, matches PR templates, pushes branch, opens GitHub PR via `gh pr create`, and supports post-PR merge, issue closure (`Done`), and follow-up issue creation.
+*(Note: GitHub Project setup and backlog management live in the standalone `github-backlog` plugin.)*
 - `/pr-changelog [PR#]`: Generates a high-signal, categorized changelog from Git history, diffs, and PR metadata; automatically updates `CHANGELOG.md`.
 - `/release`: Semantic versioning release workflow, lockfile update, and release branch creation.
 

@@ -69,7 +69,7 @@ Turn raw, informal user intent into a validated, contract-first specification an
 - If the issue body contains `Part of #<epic>`, also inspect the Parent Epic (`gh issue view <epic> --json number,title,body`) for broader goals and constraints.
 - Evaluate Issue Readiness using `gh_project.py`:
   ```bash
-  python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/my-harness/scripts/gh_project.py'); sys.exit(subprocess.call([sys.executable, p, 'check-ready', '<number>']) if os.path.exists(p) else 0)"
+  python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/github-backlog/scripts/gh_project.py'); sys.exit(subprocess.call([sys.executable, p, 'check-ready', '<number>']) if os.path.exists(p) else 0)"
   ```
 
 ### 0b. Git Branch & PR Target Discovery

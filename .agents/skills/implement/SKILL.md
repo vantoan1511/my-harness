@@ -107,7 +107,7 @@ Resolve `<target-branch>` (working branch) in priority order:
 
 When `GitHub Issue` `#<number>` is present in the plan metadata, move the ticket on the GitHub Project board to `In Progress`:
 ```bash
-python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/my-harness/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'In Progress']) if os.path.exists(p) else 0"
+python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/github-backlog/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'In Progress']) if os.path.exists(p) else 0"
 ```
 
 ### Sync Remote
@@ -595,11 +595,11 @@ When the user confirms merging (or passes `--merge`):
    ```
 4. Transition the closed issue's GitHub Project status to `Done`:
    ```bash
-   python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/my-harness/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'Done']) if os.path.exists(p) else 0"
+   python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/github-backlog/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'Done']) if os.path.exists(p) else 0"
    ```
 5. If a `Parent Epic` `#<epic>` is linked, refresh its Roadmap dates:
    ```bash
-   python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/my-harness/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'rollup-epic', '<EPIC_NUMBER>']) if os.path.exists(p) else 0"
+   python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/github-backlog/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'rollup-epic', '<EPIC_NUMBER>']) if os.path.exists(p) else 0"
    ```
 
 ---

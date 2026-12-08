@@ -211,7 +211,7 @@ When the user requests merging or closing out the PR lifecycle:
      ```
    - Transition each closed issue to `Done` and roll up any Parent Epic Roadmap dates:
      ```bash
-     python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/my-harness/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'Done']) if os.path.exists(p) else 0"
+     python -c "import os, subprocess, sys; p = '.agents/scripts/gh_project.py'; p = p if os.path.exists(p) else os.path.expanduser('~/.gemini/config/plugins/github-backlog/scripts/gh_project.py'); subprocess.call([sys.executable, p, 'set-status', '<ISSUE_NUMBER>', 'Done']) if os.path.exists(p) else 0"
      ```
 3. **Found Known Issues? → Create New Issue**:
    - Inspect `.agents/reviews/pr-<number>-review.md` and `.agents/PRPs/reports/` for deferred findings or known issues.
