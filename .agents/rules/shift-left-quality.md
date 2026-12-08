@@ -58,6 +58,9 @@ Every agent must enforce the following non-negotiable architectural rules *while
 4. **Git Discipline**:
    - **NEVER** work directly on or commit to protected branches (`main`, `master`).
    - **ALWAYS** verify the branch with `git branch --show-current` and checkout a dedicated feature/fix branch (`feat/...`, `fix/...`) before modifying code.
+5. **Harness Dual-Sync Discipline**:
+   - When improving or fixing `my-harness` (scripts, skills, or rules), apply changes to **both** the global installed plugin (`~/.gemini/config/plugins/my-harness/`) and the `my-harness` source repository (on a dedicated `fix/...` or `feat/...` branch, never `main`).
+   - In the `my-harness` repository, keep `scripts/`, `.agents/`, and `template/.agents/` parity copies identical and run the relevant `tests/` suite before committing or opening a PR.
 
 ---
 
