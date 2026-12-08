@@ -469,11 +469,13 @@ git push -u origin HEAD
 
 ### 5. Create Pull Request
 
+Write the multi-line Markdown PR body to a temporary/scratch file first and pass `--body-file` (never inline `--body` with multi-line Markdown/backticks, which breaks quoting on Windows PowerShell 5.1):
+
 ```bash
 gh pr create \
   --title "{PR title}" \
   --base <base-branch> \
-  --body "{PR body}"
+  --body-file <path-to-pr-body.md>
 ```
 
 Verify PR details (including `closingIssuesReferences` when an issue number was linked) and compare `<base-branch>` against the repository default branch:
@@ -483,7 +485,7 @@ gh pr view --json number,url,title,state,baseRefName,headRefName,additions,delet
 ```
 
 When a `GitHub Issue` `#<issue>` is linked:
-- **If `<base-branch>` equals the default branch** and `closingIssuesReferences` is empty, update the PR body (`gh pr edit <pr-number> --body ...`) so `Closes #<issue>` is present and recognized.
+- **If `<base-branch>` equals the default branch** and `closingIssuesReferences` is empty, update the PR body (`gh pr edit <pr-number> --body-file <path-to-pr-body.md>`) so `Closes #<issue>` is present and recognized.
 - **If `<base-branch>` is a non-default branch (e.g., `feat/*`, `develop`, `release/*`)**: GitHub ignores `Closes #<issue>` auto-linking and auto-closing on non-default base branches (`closingIssuesReferences` stays empty). Keep `Closes #<issue>` in the PR body for traceability, and post a cross-reference comment on the issue so PR ↔ Issue stay linked:
   ```bash
   gh issue comment <issue> --body "Linked PR #<pr-number> (targeting \`<base-branch>\`): <pr-url>"
@@ -571,7 +573,8 @@ If one or more candidate known issues exist:
 - Prompt the user via `ask_question` (`is_multi_select: true`): *"Found known issues or follow-up items. Which ones should I create as new GitHub Project issues?"*
 - For each selected item, create a structured GitHub Issue matching `.github/ISSUE_TEMPLATE/task.yml` (`Parent Epic`, `Summary`, `Acceptance Criteria`, and `Technical Notes / Dependencies` referencing `Discovered in PR #<pr_number>`), add it to the Project (`gh project item-add`), and set `Status = Todo` and `Priority`:
   ```powershell
-  $url = gh issue create --title "<Business-oriented follow-up title>" --body $followupBody
+  # Write Markdown body to a temp/scratch file first, then pass --body-file:
+  $url = gh issue create --title "<Business-oriented follow-up title>" --body-file <path-to-followup-body.md>
   gh project item-add <project-number> --owner <owner> --url $url
   ```
 - Record created follow-up issue numbers under `## Known Issues & Follow-Up Tickets` in the implementation report.
