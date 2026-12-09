@@ -156,6 +156,14 @@ If implementation must deviate from the plan:
 - Continue with the corrected approach
 - These deviations will be captured in the final report
 
+### Token & Validation Loop Hygiene
+
+Keep multi-turn context lean so validation loops don't multiply token cost ($O(\text{turns} \times \text{context})$):
+- **Compile-first in edit-fix loops**: After edits (especially in Phase 4 or Phase 4.5 remediations), run a fast compile/type check first (e.g. `cargo check -p <crate> --tests`, `verify_gpui.py --check`, `npm run type-check`) before invoking slow full-workspace test/clippy/build suites.
+- **Quiet passing test output**: Prefer quiet test runner flags (`cargo test --quiet`, `pytest -q`, etc.) so passing tests emit compact summaries instead of flooding context with hundreds of `ok` lines.
+- **Targeted reads**: Use `git grep -n` to locate exact symbol/line ranges before reading large files rather than re-reading the same file in small slices across turns.
+- **Context budget**: For large multi-task plans (4+ tasks), suggest `/compact` before Phase 4.5/Phase 6 or split cross-crate work into smaller PRs, and avoid doing post-PR follow-up tweaks inside an uncompacted high-context session.
+
 **CHECKPOINT**: All tasks executed. Deviations logged. Zero debt accumulated.
 
 ---
@@ -269,7 +277,7 @@ Process findings reported by the Critic Subagent:
 To prevent infinite loops while guaranteeing quality:
 - **Pass 1**: Complete review of the working tree → Apply adaptations for `CRITICAL`, `HIGH`, and `MEDIUM` items.
 - **Fast Path**: If Pass 1 finds 0 `CRITICAL`/`HIGH`/`MEDIUM` items (or only `LOW`), proceed immediately to Phase 5.
-- **Pass 2 (Verification Pass)**: If Pass 1 modified code, re-run Phase 4 validation suite and have the Critic Subagent perform a focused verification pass on the remediated files.
+- **Pass 2 (Verification Pass)**: If Pass 1 modified code, verify compilation first (fast compile/type check + targeted tests) before re-running the full Phase 4 validation suite, then have the Critic Subagent perform a focused verification pass on the remediated files.
 - **Circuit Breaker / Escalation Gate**:
   - Maximum of 2 review passes allowed.
   - If any `CRITICAL` or `HIGH` blocker remains unresolved after 2 passes, or if a finding conflicts with the user's explicit plan or specifications, STOP before Phase 6 (COMMIT) and escalate to the user via `ask_question`.
