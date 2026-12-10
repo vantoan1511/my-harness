@@ -96,6 +96,14 @@ class TestImplementSkill(unittest.TestCase):
             self.assertIn("gh issue develop", content)
             self.assertIn("gh issue close", content)
 
+    def test_implement_skill_has_token_and_validation_loop_hygiene(self):
+        for skill_path in [self.project_skill_dir / "SKILL.md", self.template_skill_dir / "SKILL.md"]:
+            content = skill_path.read_text(encoding="utf-8")
+            self.assertIn("Token & Validation Loop Hygiene", content)
+            self.assertIn("cargo check", content)
+            self.assertIn("--quiet", content)
+            self.assertIn("/compact", content)
+
 
 if __name__ == "__main__":
     unittest.main()
