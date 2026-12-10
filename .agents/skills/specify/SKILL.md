@@ -275,7 +275,8 @@ export interface ActionResponse {
 ### State & Storage Invariants
 - State store / Cache location
 - Storage key / DB table
-- Default fallback state if offline / empty.
+- Default fallback state if offline / empty
+- **Concurrency & Lifecycle Invariants** *(for stateful/async UI or mutations)*: overlapping/rapid-click in-flight tracking (sequence ID or ref-count), modal/overlay close races on async completion, and state cleanup on disconnect or context switch.
 
 ## 4. Scope Boundaries
 - **In Scope (v1)**:
@@ -314,7 +315,7 @@ The plan must:
    - `- **Branch Name**: <branch-name>` (e.g., `feat/issue-<number>-{kebab-name}` or `feat/{kebab-name}`)
    - `- **Auto-Create PR**: true` (Seamless Mode) or `- **Auto-Create PR**: false (local: true)` (Local-Only Mode; append `--no-commit` note if uncommitted mode was chosen)
    - `- **Base Branch**: <target-branch>` (e.g., `main` or `feat/<integration-branch>`)
-3. Embed the contracts, **Senior Design & Resilience Gate** (blast radius, chosen trade-off, failure modes & rollback, PR slicing), and exemplar files defined in Phase 1–3 so `/implement` executes cleanly without needing extra planning skills.
+3. Embed the contracts, **Concurrency & Lifecycle Invariants** (when stateful/async), **Senior Design & Resilience Gate** (blast radius, chosen trade-off, failure modes & rollback, PR slicing), and exemplar files defined in Phase 1–3 so `/implement` executes cleanly without discovering race conditions late in Phase 4.5 review.
 4. Define **Step-by-Step Tasks** where each task contains:
    - `ACTION`: concrete edit description
    - `TEST_FIRST`: specific test file path, test name, input fixture, expected assertion

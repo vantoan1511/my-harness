@@ -159,9 +159,10 @@ If implementation must deviate from the plan:
 ### Token & Validation Loop Hygiene
 
 Keep multi-turn context lean so validation loops don't multiply token cost ($O(\text{turns} \times \text{context})$):
-- **Compile-first in edit-fix loops**: After edits (especially in Phase 4 or Phase 4.5 remediations), run a fast compile/type check first (e.g. `cargo check -p <crate> --tests`, `verify_gpui.py --check`, `npm run type-check`) before invoking slow full-workspace test/clippy/build suites.
+- **Compile-first in TDD RED & edit-fix loops**: Use fast compile/type checks (e.g. `cargo check -p <crate> --tests --quiet`, `verify_gpui.py --check`, `npm run type-check`) for compile-level TDD RED gates and Phase 4 / Phase 4.5 edit-fix loops, reserving full test/clippy/build wrappers (e.g. `verify_gpui.py`) for GREEN and final verification.
+- **No background task polling**: When a build or test command moves to the background, do **NOT** call `manage_task(status)` to poll it — either perform read-only prep for the next task or end your turn and wait for reactive wakeup. Each unnecessary poll wastes a full high-context planner turn.
 - **Quiet passing test output**: Prefer quiet test runner flags (`cargo test --quiet`, `pytest -q`, etc.) so passing tests emit compact summaries instead of flooding context with hundreds of `ok` lines.
-- **Targeted reads**: Use `git grep -n` to locate exact symbol/line ranges before reading large files rather than re-reading the same file in small slices across turns.
+- **Targeted reads**: Use `git grep -n` (with `-A/-B/-C` flags placed *before* the pattern) to locate exact symbol/line ranges before reading large files rather than re-reading the same file in small slices across turns.
 - **Context budget**: For large multi-task plans (4+ tasks), suggest `/compact` before Phase 4.5/Phase 6 or split cross-crate work into smaller PRs, and avoid doing post-PR follow-up tweaks inside an uncompacted high-context session.
 
 **CHECKPOINT**: All tasks executed. Deviations logged. Zero debt accumulated.
