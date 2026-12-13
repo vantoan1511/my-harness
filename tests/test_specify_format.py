@@ -40,6 +40,17 @@ class TestSpecifyHandoffFormat(unittest.TestCase):
             self.assertIn("PR Target Branch", content)
             self.assertIn("Delivery & PR Preferences", content)
 
+    def test_specify_retro_guardrails(self):
+        for path in [self.project_skill, self.template_skill]:
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("Codegraph-First Discovery", content)
+            self.assertIn("End-to-End Runtime Consumer Trace", content)
+            self.assertIn("Layout & Mutation Stability Check", content)
+            self.assertIn("Smart Auto-Default", content)
+            self.assertIn("requires at least 2 items", content)
+            self.assertIn("Skip creating `.agents/PRPs/prds/{name}.prd.md` by default", content)
+            self.assertIn("### End-User Behavior & Lifecycle", content)
+
     def test_plan_template_has_auto_create_pr_and_base_branch_metadata(self):
         proj_tpl = self.repo_root / ".agents" / "skills" / "prp-plan" / "resources" / "plan-template.md"
         tmpl_tpl = self.repo_root / "template" / ".agents" / "skills" / "prp-plan" / "resources" / "plan-template.md"
