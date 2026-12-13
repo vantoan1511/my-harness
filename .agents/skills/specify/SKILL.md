@@ -22,18 +22,18 @@ Turn raw, informal user intent into a validated, contract-first specification an
 │        ▼                                                               │
 │  Phase 1.5: THE "CLEAR?" GATE (Definition of Ready Check)              │
 │        • Run `gh_project.py check-ready` + decision-fork check         │
-│        • Clear? ──Yes──► Ask Delivery/PR prefs (if unset) ─► Phase 4   │
+│        • Clear? ──Yes──► Auto-default Delivery/PR (ask only if needed) │
 │        • Clear? ──No───► Continue to Phase 2 Clarification             │
 │        │                                                               │
 │        ▼                                                               │
 │  Phase 2: CLARIFICATION (Interactive Ambiguity Resolution)             │
-│        • Ask targeted questions + Delivery/PR prefs (`ask_question`)   │
+│        • Ask targeted technical/UX forks (`ask_question`)              │
 │        • Sync clarified AC & notes back to Issue (`gh issue edit`)     │
 │        │                                                               │
 │        ▼                                                               │
 │  Phase 3: SPECIFICATION (Contract-First PRD/Spec)                      │
 │        • Define interface contracts, models, schemas, & boundaries     │
-│        • Output: `.agents/PRPs/prds/{name}.prd.md` (when needed)       │
+│        • Output: `.agents/PRPs/prds/{name}.prd.md` (non-issue only)    │
 │        │                                                               │
 │        ▼                                                               │
 │  Phase 4: SHIFT-LEFT PLAN GENERATION                                   │
@@ -87,17 +87,19 @@ Identify:
 - Review existing recipes in `.agents/references/recipes/` and gotchas in `.agents/references/gotchas/`.
 
 ### 1. Locate Analogous Features & Components
-- Use `codegraph` (`codegraph_explore`) or fast text search (`git grep -n "<pattern>" -- <path>` — prefer over `rg` or PowerShell `Select-String`, as `rg` may not be installed on Windows) to find similar existing implementations.
+- **Codegraph-First Discovery**: When the `codegraph` MCP server is available, start with 1–2 `codegraph_explore` calls to map relevant symbols, callers, and blast radius *before* opening files. Fall back to `git grep -n "<pattern>" -- <path>` (prefer over `rg` or PowerShell `Select-String`, as `rg` may not be installed on Windows) and read targeted line ranges instead of sweeping entire files.
 - **UI Reference Gate (When UI is involved — Web or Native Desktop / GPUI)**:
   - Inspect analogous views, components, styling, design tokens, and shared layouts.
-  - Inspect the target UI component library's stock API/examples (e.g., local Cargo registry source for `gpui-kit` or installed component package) before designing custom widgets.
+  - Inspect the target UI component library's stock API/examples (e.g., local Cargo registry source — check the underlying component crate like `gpui-component-*` as well as wrapper crates like `gpui-kit-*`) before designing custom widgets.
   - If the issue does not include a wireframe or screenshot reference for a non-trivial layout change, confirm the intended visual structure (ASCII sketch or user reference image) during Phase 2 before locking the plan.
+  - **Layout & Mutation Stability Check**: For dialogs, drawers, and settings views, note explicit scroll/overflow container bounds and state-update isolation requirements (preventing scroll/focus resets or full-shell re-render jitter when values change).
 - If Backend/Data is involved:
   - Inspect existing handlers, endpoints, or data models.
   - Inspect reactive stores, state containers, and domain services.
 
 ### 2. Identify Technical, Architectural & Blast-Radius Boundaries
 - **Challenge Necessity & Reuse/Delete First**: Can this be solved by configuration, extending an existing module, or simplifying/deleting legacy code instead of adding a new layer?
+- **End-to-End Runtime Consumer Trace** *(mandatory for settings, config, and UI controls)*: Verify that every exposed setting or UI control has a real runtime consumer (not just UI ↔ config file persistence). Explicitly mark unwired controls as out-of-scope or include runtime wiring tasks in the plan.
 - **Blast Radius**: Trace existing callers, downstream consumers, and backward-compatibility constraints (schema migrations, API contracts, persisted state).
 - **Exemplars**: Pick 1–2 exemplary files in the same domain/layer to mirror for naming, error handling, and structure.
 - **State & APIs**: Can existing APIs handle this, or are new endpoints/handlers needed? What state needs to be stored (session, cache, DB, config)?
@@ -130,7 +132,7 @@ Before prompting the user, determine whether requirements are already unambiguou
 
 - **CLEAR (`is_clear == true` from `gh_project.py check-ready` AND zero unresolved UX/architectural decision forks after codebase reconnaissance)**:
   - **Skip redundant technical/UX clarification questions** and **skip creating a duplicate `.prd.md`** when the GitHub Issue + Parent Epic already serve as the authoritative spec.
-  - **Delivery & PR Preferences Check (MANDATORY unless already specified)**: If the user has not already explicitly stated **Branch Name**, **Auto-Create PR** mode (`--no-pr` / `--local` / seamless), and **PR Target Branch** (`--base <branch>`), ask **only** those Delivery & PR Preferences questions via `ask_question` (see Phase 2, section `1a. Delivery & PR Preferences`) before generating the plan.
+  - **Delivery & PR Preferences Check**: Auto-default `Branch Name`, `Auto-Create PR: true` (Seamless Mode), and `Base Branch: main`/`master` when working from a protected branch with no competing integration branches (`feat/*`, `develop`, `release/*`). Only prompt via `ask_question` if a real branch/delivery choice exists (see Phase 2, section `1a. Delivery & PR Preferences`).
   - Transition directly to **Phase 4 — PLAN GENERATION** to produce `.agents/PRPs/plans/issue-<number>-{kebab-name}.plan.md` with `- **GitHub Issue**: #<number>`, `- **Parent Epic**: #<epic>`, `- **Branch Name**: ...`, `- **Auto-Create PR**: ...`, and `- **Base Branch**: ...` in Metadata.
 - **NOT CLEAR (`is_clear == false` OR unresolved decision forks remain)**:
   - Proceed to **Phase 2 — CLARIFICATION**.
@@ -168,51 +170,22 @@ When decision forks have clear choices, use the interactive `ask_question` tool 
 }
 ```
 
-### 1a. Delivery & PR Preferences (MANDATORY unless already specified)
-Always confirm the working branch and how `/implement` should deliver the completed work (combining these with the technical/UX questions above in a single `ask_question` call when in Phase 2, or asking them standalone at Phase 1.5 when requirements are already clear):
+### 1a. Delivery & PR Preferences (Smart Auto-Default — Ask Only When Ambiguous)
+Always persist `Branch Name`, `Auto-Create PR`, and `Base Branch` in the plan's `## Metadata`, but **do not** pad `ask_question` with rubber-stamp delivery questions when the defaults are unambiguous:
 
-1. **Working Branch Name (`Branch Name`)**:
-   - Decide the exact feature/fix branch name `/implement` will work on (never `main`/`master`): either the current non-protected feature branch (if already on one) or a new branch (`feat/issue-<number>-{kebab-name}`, `feat/{kebab-name}`, or `fix/{kebab-name}`).
-2. **Auto-Create PR (Seamless Mode)**:
-   - Ask whether `/implement` should run in **Seamless Mode** (commit, push, and auto-create a GitHub PR) or **Local-Only Mode** (`--no-pr` / `local: true` or `--no-commit`).
-3. **PR Target Branch (`Base Branch`)**:
-   - Ask which target branch the PR should merge into (populated from Phase 1 Git branch discovery — recommend `main`/`master` or the active integration `feat/*` branch when currently working from one; `ask_question` automatically lets the user enter another branch via *Other*).
+- **Auto-Default (Do NOT ask)** when currently on `main`/`master`, no active integration branch (`feat/*`, `develop`, `release/*`) exists, and the user did not mention local-only delivery:
+  - `Branch Name`: `feat/issue-<number>-{kebab-name}` (or `fix/issue-<number>-{kebab-name}` / `perf/issue-<number>-{kebab-name}` matching the task type; omit `issue-<number>-` if no issue)
+  - `Auto-Create PR`: `true` (**Seamless Mode** — commit, push, and auto-create a GitHub PR)
+  - `Base Branch`: `main` (or `master`)
+- **Ask via `ask_question` ONLY for the specific dimension(s) that are ambiguous**:
+  1. **Working Branch Name (`Branch Name`)** — ask only if already on a non-protected feature branch (confirm reusing `<current-branch>` vs creating a new branch).
+  2. **Auto-Create PR (Seamless Mode)** — ask only if the user hinted at local/draft work or a multi-PR slice where `--no-pr` / `--no-commit` might be preferred.
+  3. **PR Target Branch (`Base Branch`)** — ask only if **2 or more** candidate target branches exist (e.g., `main` plus an active `feat/*` or `release/*` integration branch). **Never** pass a single-option question to `ask_question` (`options` requires at least 2 items).
 
-```json
-{
-  "questions": [
-    {
-      "question": "Which working branch name should /implement use?",
-      "options": [
-        "(Recommended) feat/<kebab-name> (or <current-feature-branch> if already on one)",
-        "fix/<kebab-name>"
-      ],
-      "is_multi_select": false
-    },
-    {
-      "question": "Should /implement auto-create a GitHub PR after validation (Seamless Mode)?",
-      "options": [
-        "(Recommended) Yes — Auto-create PR in Seamless Mode",
-        "No — Local-only commit (--no-pr / local: true)",
-        "No — Keep changes uncommitted locally (--no-commit)"
-      ],
-      "is_multi_select": false
-    },
-    {
-      "question": "Which target branch should the PR merge into?",
-      "options": [
-        "(Recommended) main",
-        "<detected-integration-branch-if-any>"
-      ],
-      "is_multi_select": false
-    }
-  ]
-}
-```
-*(Skip any question only if the user already specified it explicitly in the prompt, e.g., branch name, `--no-pr`, or `--base <branch>`.)*
+*(If asking any of these, combine them with the technical/UX questions above in a single `ask_question` call, always putting `(Recommended)` first. Always echo the chosen/defaulted Delivery & PR Preferences in the Phase 5 Handoff so the user can override via `--no-pr` / `--base` when invoking `/implement`.)*
 
 ### 2. Guiding Principles for Clarification
-- Ask at most 2–4 high-impact technical/UX questions at once, plus up to 3 Delivery & PR Preferences questions (`Branch Name`, `Auto-Create PR`, `PR Target Branch`) when not yet specified.
+- Ask at most 2–4 high-impact technical/UX questions at once (plus Delivery & PR Preferences *only* when genuinely ambiguous per section `1a`).
 - Always provide a recommended option prefixed with `(Recommended)`.
 - Never ask technical questions the codebase already answers (e.g. project framework, theme, language).
 - Wait for user response before generating the specification and plan.
@@ -227,11 +200,10 @@ gh issue edit <number> --body-file <path-to-issue-body.md>
 
 ---
 
-## Phase 3 — SPECIFICATION: Contract-First Spec Generation
+## Phase 3 — SPECIFICATION: Contract-First Spec Generation (Standalone / Non-Issue Only)
 
-Once answers are received, synthesize user intent and codebase reconnaissance into a crisp specification.
-
-Save the specification to:
+- **When working from a GitHub Issue `#<number>`**: **Skip creating `.agents/PRPs/prds/{name}.prd.md` by default.** The synced GitHub Issue (updated via `gh issue edit`) + `.plan.md` (which embeds all contracts, invariants, and trade-offs) already serve as the authoritative spec/plan pair — creating a third `.prd.md` file duplicates information that `/implement` does not read.
+- **When working from raw user intent (no GitHub Issue) or when the user explicitly requests a PRD**: Synthesize user intent and codebase reconnaissance into a crisp specification saved to:
 ```
 .agents/PRPs/prds/{kebab-case-feature-name}.prd.md
 ```
@@ -348,6 +320,10 @@ The output of `/specify` must always strictly adhere to the following Markdown h
 - **[Decision Area 1]**: [Explanation of decision]
 - **[Decision Area 2]**: [Explanation of decision]
 
+### End-User Behavior & Lifecycle *(include for user-facing / stateful / migration / updater features)*
+- **Upgrade / Migration Path**: [What existing users/installs experience, or N/A]
+- **Cleanup / Rollback / Runtime Behavior**: [Artifact cleanup, restart/background behavior, or failure fallback]
+
 > **Recommended Next Step (Clean Context & Low Effort)**:
 > 1. Open a **New Conversation** in Antigravity Desktop.
 > 2. Switch Model Effort to **Medium** (or **Low** for small scoped tasks).
@@ -368,9 +344,10 @@ The output of `/specify` must always strictly adhere to the following Markdown h
 ## Verification Checklist
 
 Before reporting completion of the specify workflow:
-- [ ] Codebase and current Git branches (`git branch --show-current`, `git branch -a`) were inspected *before* asking questions.
-- [ ] Ambiguities and Delivery & PR Preferences (`Branch Name`, `Auto-Create PR` seamless mode, and `PR Target Branch`) were clarified interactively via `ask_question` (unless already explicitly specified).
-- [ ] Interface contracts and data models are explicitly documented in the spec.
-- [ ] Spec was saved to `.agents/PRPs/prds/{name}.prd.md` (or linked GitHub Issue updated when fast-tracked).
+- [ ] Codebase (`codegraph_explore` first when available) and current Git branches (`git branch --show-current`, `git branch -a`) were inspected *before* asking questions.
+- [ ] Technical/UX ambiguities were clarified interactively via `ask_question` (and Delivery & PR Preferences were auto-defaulted or confirmed only when genuinely ambiguous, never emitting <2 options).
+- [ ] Every UI/settings control has a verified runtime consumer (or explicit out-of-scope note) and layout/re-render invariants are documented.
+- [ ] Interface contracts and data models are explicitly documented in the spec/plan.
+- [ ] Linked GitHub Issue was updated via `gh issue edit --body-file` (or standalone `.prd.md` saved to `.agents/PRPs/prds/{name}.prd.md` when no issue exists).
 - [ ] Plan was generated and saved to `.agents/PRPs/plans/{name}.plan.md` with `Branch Name`, `Auto-Create PR`, and `Base Branch` in `## Metadata`.
 - [ ] Every task in the plan has a concrete `TEST_FIRST` specification and `MICRO_VALIDATE` command.
