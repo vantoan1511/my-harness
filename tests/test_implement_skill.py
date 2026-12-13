@@ -26,6 +26,7 @@ class TestImplementSkill(unittest.TestCase):
         rel_files = [
             Path("SKILL.md"),
             Path("resources") / "report-template.md",
+            Path("resources") / "templates-and-reference.md",
         ]
         for rel in rel_files:
             proj_text = (self.project_skill_dir / rel).read_text(encoding="utf-8")
@@ -95,6 +96,20 @@ class TestImplementSkill(unittest.TestCase):
             content = md_path.read_text(encoding="utf-8")
             self.assertIn("gh issue develop", content)
             self.assertIn("gh issue close", content)
+
+    def test_implement_skill_has_token_and_validation_loop_hygiene(self):
+        for skill_path in [self.project_skill_dir / "SKILL.md", self.template_skill_dir / "SKILL.md"]:
+            content = skill_path.read_text(encoding="utf-8")
+            self.assertIn("Token & Validation Loop Hygiene", content)
+            self.assertIn("cargo check", content)
+            self.assertIn("--quiet", content)
+            self.assertIn("/compact", content)
+            self.assertIn("Post-Adaptation Re-Verification", content)
+            self.assertLessEqual(
+                len(content.splitlines()),
+                220,
+                f"{skill_path} should stay lean (<= 220 lines) to minimize per-turn context overhead",
+            )
 
 
 if __name__ == "__main__":
