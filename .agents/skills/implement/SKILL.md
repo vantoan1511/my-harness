@@ -45,7 +45,9 @@ For each task in **Step-by-Step Tasks**:
 
 ### Token & Validation Loop Hygiene
 Keep multi-turn context lean ($O(\text{turns} \times \text{context})$):
-- **Compile-first in edit-fix loops**: use fast compile/type checks (`cargo check -p <crate> --tests --quiet`, `verify_gpui.py --check`, `npm run type-check`) during RED/fix iterations; reserve full test/clippy/build wrappers for GREEN and final validation.
+- **Single active build & clean kill**: never launch a second build, lint, or test command while another Cargo/build task is still running (causes lock contention and multi-minute stalls). If you cancel an active build via `manage_task(kill)`, wait for cancellation confirmation before launching the replacement command.
+- **Compile-first, wrapper consistency & targeted failure re-runs**: prefer the project's canonical verification wrapper (`verify_gpui.py --check`, `--clippy-only`, `--filter <tests>`) over bare `cargo` invocations so linker and environment flags stay uniform (use `cargo check -p <crate> --tests --quiet` or `npm run type-check` when no wrapper exists). Use `--check` / `--clippy-only` during compile and lint-fix iterations; when a full suite fails on 1–3 tests, re-run only those failing tests (`--filter <failing_tests>`) until green; reserve full workspace clippy+test wrappers for the final gate, and do not redundantly chain `verify_shift_left.py` around wrappers that already run it.
+- **Timeout guard on builds/tests**: pass `NotificationTimeoutSeconds` (e.g., `180`–`300`) on `run_command` calls for test suites and builds so hung tests wake you up automatically instead of blocking indefinitely.
 - **Batch tool calls**: group independent `read_file` / `git grep` calls in one turn, use `edit_file`'s `Edits: [...]` for multiple hunks in one file, and pass multiple test filters in one `cargo test` call (`-- filter1 filter2`).
 - **No background task polling**: when a command backgrounds, do **NOT** call `manage_task(status)` to poll — either do read-only prep for the next task or end your turn and wait for reactive wakeup.
 - **Quiet passing output**: prefer `--quiet` / `-q` test flags so passing tests emit compact summaries.

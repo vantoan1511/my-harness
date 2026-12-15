@@ -50,6 +50,10 @@ class TestSpecifyHandoffFormat(unittest.TestCase):
             self.assertIn("requires at least 2 items", content)
             self.assertIn("Skip creating `.agents/PRPs/prds/{name}.prd.md` by default", content)
             self.assertIn("### End-User Behavior & Lifecycle", content)
+            self.assertIn("Visual UI Prototyping & Iterative Refinement", content)
+            self.assertIn("UI paradigm pivot", content)
+            self.assertIn("explicit UI sign-off", content)
+            self.assertIn("batch independent", content)
 
     def test_plan_template_has_auto_create_pr_and_base_branch_metadata(self):
         proj_tpl = self.repo_root / ".agents" / "skills" / "prp-plan" / "resources" / "plan-template.md"

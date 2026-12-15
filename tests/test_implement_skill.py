@@ -105,6 +105,9 @@ class TestImplementSkill(unittest.TestCase):
             self.assertIn("--quiet", content)
             self.assertIn("/compact", content)
             self.assertIn("Post-Adaptation Re-Verification", content)
+            self.assertIn("Single active build", content)
+            self.assertIn("manage_task(kill)", content)
+            self.assertIn("--clippy-only", content)
             self.assertLessEqual(
                 len(content.splitlines()),
                 220,
