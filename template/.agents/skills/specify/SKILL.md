@@ -87,11 +87,11 @@ Identify:
 - Review existing recipes in `.agents/references/recipes/` and gotchas in `.agents/references/gotchas/`.
 
 ### 1. Locate Analogous Features & Components
-- **Codegraph-First Discovery**: When the `codegraph` MCP server is available, start with 1–2 `codegraph_explore` calls to map relevant symbols, callers, and blast radius *before* opening files. Fall back to `git grep -n "<pattern>" -- <path>` (prefer over `rg` or PowerShell `Select-String`, as `rg` may not be installed on Windows) and read targeted line ranges instead of sweeping entire files.
+- **Codegraph-First Discovery**: When the `codegraph` MCP server is available, start with 1–2 `codegraph_explore` calls to map relevant symbols, callers, and blast radius *before* opening files. Fall back to `git grep -n "<pattern>" -- <path>` (prefer over `rg` or PowerShell `Select-String`, as `rg` may not be installed on Windows), batch independent `git grep` / `gh issue view` / file-listing lookups into 1–2 compound commands to keep reconnaissance lean (~12–15 turns), and read targeted line ranges instead of sweeping entire files.
 - **UI Reference Gate (When UI is involved — Web or Native Desktop / GPUI)**:
   - Inspect analogous views, components, styling, design tokens, and shared layouts.
   - Inspect the target UI component library's stock API/examples (e.g., local Cargo registry source — check the underlying component crate like `gpui-component-*` as well as wrapper crates like `gpui-kit-*`) before designing custom widgets.
-  - If the issue does not include a wireframe or screenshot reference for a non-trivial layout change, confirm the intended visual structure (ASCII sketch or user reference image) during Phase 2 before locking the plan.
+  - Identify the existing UI container/chrome system (e.g., workspace tabs/`DockArea`, banners, drawers, dialogs, header bar) and prepare ASCII scene prototypes across all primary states for Phase 2 iterative sign-off (see Phase 2, section `1b`).
   - **Layout & Mutation Stability Check**: For dialogs, drawers, and settings views, note explicit scroll/overflow container bounds and state-update isolation requirements (preventing scroll/focus resets or full-shell re-render jitter when values change).
 - If Backend/Data is involved:
   - Inspect existing handlers, endpoints, or data models.
@@ -130,7 +130,8 @@ During Phase 1 / Phase 1.5, inspect all `Depends on #<N>` links, open prerequisi
 
 Before prompting the user, determine whether requirements are already unambiguous:
 
-- **CLEAR (`is_clear == true` from `gh_project.py check-ready` AND zero unresolved UX/architectural decision forks after codebase reconnaissance)**:
+- **CLEAR (`is_clear == true` from `gh_project.py check-ready` AND zero unresolved UX/architectural decision forks after codebase reconnaissance AND no unapproved user-facing UI/layout change)**:
+  - **UI Gate**: Do **NOT** fast-track past Phase 2 for any user-facing UI, layout, navigation, or interaction change unless the issue already includes an explicit wireframe/screenshot covering all affected states.
   - **Skip redundant technical/UX clarification questions** and **skip creating a duplicate `.prd.md`** when the GitHub Issue + Parent Epic already serve as the authoritative spec.
   - **Delivery & PR Preferences Check**: Auto-default `Branch Name`, `Auto-Create PR: true` (Seamless Mode), and `Base Branch: main`/`master` when working from a protected branch with no competing integration branches (`feat/*`, `develop`, `release/*`). Only prompt via `ask_question` if a real branch/delivery choice exists (see Phase 2, section `1a. Delivery & PR Preferences`).
   - Transition directly to **Phase 4 — PLAN GENERATION** to produce `.agents/PRPs/plans/issue-<number>-{kebab-name}.plan.md` with `- **GitHub Issue**: #<number>`, `- **Parent Epic**: #<epic>`, `- **Branch Name**: ...`, `- **Auto-Create PR**: ...`, and `- **Base Branch**: ...` in Metadata.
@@ -183,6 +184,13 @@ Always persist `Branch Name`, `Auto-Create PR`, and `Base Branch` in the plan's 
   3. **PR Target Branch (`Base Branch`)** — ask only if **2 or more** candidate target branches exist (e.g., `main` plus an active `feat/*` or `release/*` integration branch). **Never** pass a single-option question to `ask_question` (`options` requires at least 2 items).
 
 *(If asking any of these, combine them with the technical/UX questions above in a single `ask_question` call, always putting `(Recommended)` first. Always echo the chosen/defaulted Delivery & PR Preferences in the Phase 5 Handoff so the user can override via `--no-pr` / `--base` when invoking `/implement`.)*
+
+### 1b. Visual UI Prototyping & Iterative Refinement (Mandatory for UI Changes)
+Whenever the request introduces or alters visible UI, layout, chrome, navigation, tabs, banners, dialogs, or interactive state transitions — **or when a user's Phase 2 answer causes a UI paradigm pivot** (e.g., overriding a banner into a tab, or relocating a control to a different shell region):
+1. **Recon the Target UI Container First**: If the user pivoted to a UI surface not yet inspected in Phase 1, run targeted recon on that existing container/chrome system (e.g., workspace tab system/`DockArea`, header bar, drawer, dialog). Reuse the canonical container rather than inventing ad-hoc parallel chrome.
+2. **Draft Concise ASCII Scene Prototypes**: Present clean ASCII layouts covering every primary application state affected by the feature (e.g., connected vs. disconnected, empty vs. populated, active tab vs. switching tabs, open vs. dismissed) and explicitly name which existing container/components render each region.
+3. **Require Explicit UI Sign-Off & Iterate Until Satisfied**: Prompt via `ask_question` for **explicit UI sign-off** (e.g., `(Recommended) UI scenes & layout look good — proceed to plan` vs. `Refine UI layout / scenes`). If the user requests changes, critiques any state/transition, or suggests an alternative layout, **do NOT lock the plan** — update the ASCII scene prototypes (with any needed follow-up recon) and repeat this refinement loop until the user explicitly confirms satisfaction.
+4. **Embed Approved Scenes in the Plan**: Carry the final approved ASCII scene prototypes and container-reuse invariants directly into the generated `.plan.md` (and synced GitHub Issue Technical Notes) so `/implement` reproduces the exact agreed UX on the first pass.
 
 ### 2. Guiding Principles for Clarification
 - Ask at most 2–4 high-impact technical/UX questions at once (plus Delivery & PR Preferences *only* when genuinely ambiguous per section `1a`).
@@ -326,7 +334,7 @@ The output of `/specify` must always strictly adhere to the following Markdown h
 
 > **Recommended Next Step (Clean Context & Low Effort)**:
 > 1. Open a **New Conversation** in Antigravity Desktop.
-> 2. Switch Model Effort to **Medium** (or **Low** for small scoped tasks).
+> 2. Switch Model Effort to **Medium** (default for multi-file, cross-crate, or stateful UI plans) or **Low** (only for small, single-module / < 5-file mechanical tasks).
 > 3. Copy & paste the prompt below to run `/implement`:
 > ```text
 > /implement @.agents/PRPs/plans/{name}.plan.md
@@ -346,6 +354,7 @@ The output of `/specify` must always strictly adhere to the following Markdown h
 Before reporting completion of the specify workflow:
 - [ ] Codebase (`codegraph_explore` first when available) and current Git branches (`git branch --show-current`, `git branch -a`) were inspected *before* asking questions.
 - [ ] Technical/UX ambiguities were clarified interactively via `ask_question` (and Delivery & PR Preferences were auto-defaulted or confirmed only when genuinely ambiguous, never emitting <2 options).
+- [ ] For any UI/layout change (including any Phase 2 UI paradigm pivot), ASCII scene prototypes covering all primary app states received **explicit UI sign-off** after iterating until the user was satisfied, and were embedded into the plan.
 - [ ] Every UI/settings control has a verified runtime consumer (or explicit out-of-scope note) and layout/re-render invariants are documented.
 - [ ] Interface contracts and data models are explicitly documented in the spec/plan.
 - [ ] Linked GitHub Issue was updated via `gh issue edit --body-file` (or standalone `.prd.md` saved to `.agents/PRPs/prds/{name}.prd.md` when no issue exists).
