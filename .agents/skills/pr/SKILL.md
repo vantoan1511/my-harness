@@ -131,6 +131,14 @@ Use this default format:
 
 <table or list of changed files with change type: Added/Modified/Deleted>
 
+## Verification Evidence
+
+- **Risk Tier**: <Low / High — reason>
+- **Contracts Changed**: <external APIs/schemas/behaviors changed, or "None">
+- **Unhappy Paths Tested**: <burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)">
+- **Untested / Known Risks**: <what was NOT verified and why, or "None">
+- **Rollback**: <revert safety / feature flag / migration reversibility>
+
 ## Testing
 
 <description of how changes were tested, or "Needs testing">

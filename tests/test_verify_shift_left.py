@@ -128,5 +128,27 @@ class TestVerifyShiftLeftStructuralComplexity(unittest.TestCase):
             "verify_shift_left.py must be byte-for-byte identical with template"
         )
 
+    def test_portable_script_runs_configured_commands(self):
+        import importlib.util
+        import json
+
+        portable_path = REPO_ROOT / "scripts" / "verify_shift_left.py"
+        spec = importlib.util.spec_from_file_location("portable_verify_shift_left", portable_path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        cfg = {"commands": {"lint": "echo lint-ok", "test": "echo test-ok"}}
+        self.assertEqual(mod.detect_command("lint", self.temp_path, cfg["commands"]), "echo lint-ok")
+        self.assertEqual(mod.detect_command("test", self.temp_path, cfg["commands"]), "echo test-ok")
+        self.assertTrue(mod.run_shell_check("Lint", "echo lint-ok", self.temp_path))
+        self.assertFalse(mod.run_shell_check("Fail", f'"{sys.executable}" -c "import sys; sys.exit(1)"', self.temp_path))
+
+        # Auto-detection fallback when no config exists
+        (self.temp_path / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
+        self.assertEqual(mod.detect_command("test", self.temp_path, {}), "pytest")
+        cfg_file = self.temp_path / "harness.config.json"
+        cfg_file.write_text(json.dumps(cfg), encoding="utf-8")
+        self.assertEqual(mod.load_config(self.temp_path), cfg)
+
 if __name__ == "__main__":
     unittest.main()

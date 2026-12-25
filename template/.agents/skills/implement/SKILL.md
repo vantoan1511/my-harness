@@ -46,7 +46,7 @@ For each task in **Step-by-Step Tasks**:
 ### Token & Validation Loop Hygiene
 Keep multi-turn context lean ($O(\text{turns} \times \text{context})$):
 - **Single active build & clean kill**: never launch a second build, lint, or test command while another Cargo/build task is still running (causes lock contention and multi-minute stalls). If you cancel an active build via `manage_task(kill)`, wait for cancellation confirmation before launching the replacement command.
-- **Compile-first, wrapper consistency & targeted failure re-runs**: prefer the project's canonical verification wrapper (`verify_gpui.py --check`, `--clippy-only`, `--filter <tests>`) over bare `cargo` invocations so linker and environment flags stay uniform (use `cargo check -p <crate> --tests --quiet` or `npm run type-check` when no wrapper exists). Use `--check` / `--clippy-only` during compile and lint-fix iterations; when a full suite fails on 1–3 tests, re-run only those failing tests (`--filter <failing_tests>`) until green; reserve full workspace clippy+test wrappers for the final gate, and do not redundantly chain `verify_shift_left.py` around wrappers that already run it.
+- **Compile-first, wrapper consistency & targeted failure re-runs**: prefer the project's canonical verification wrapper (e.g., `scripts/verify.* --check`, `--clippy-only`, `--filter <tests>`) over bare build commands so linker and environment flags stay uniform (use `cargo check -p <crate> --tests --quiet` or `npm run type-check` when no wrapper exists). Use `--check` / `--clippy-only` during compile and lint-fix iterations; when a full suite fails on 1–3 tests, re-run only those failing tests (`--filter <failing_tests>`) until green; reserve full workspace lint+test wrappers for the final gate, and do not redundantly chain `verify_shift_left.py` around wrappers that already run it.
 - **Timeout guard on builds/tests**: pass `NotificationTimeoutSeconds` (e.g., `180`–`300`) on `run_command` calls for test suites and builds so hung tests wake you up automatically instead of blocking indefinitely.
 - **Batch tool calls**: group independent `read_file` / `git grep` calls in one turn, use `edit_file`'s `Edits: [...]` for multiple hunks in one file, and pass multiple test filters in one `cargo test` call (`-- filter1 filter2`).
 - **No background task polling**: when a command backgrounds, do **NOT** call `manage_task(status)` to poll — either do read-only prep for the next task or end your turn and wait for reactive wakeup.
@@ -68,9 +68,13 @@ Run the full verification suite cleanly with zero errors/warnings:
 
 ## Phase 4.5 — REVIEW, SIMPLIFY & ADAPT (Self-Healing Loop)
 
+Classify risk before reviewing:
+- **Low risk** (docs, copy, styling, isolated UI tweaks): static checks + normal critic audit.
+- **High risk** (concurrency/async, persistence/migrations, IPC/network, auth/permissions, parsers/validators, destructive ops): critic **must also** check for and propose runnable unhappy-path tests (burst/parallel calls, idempotency, timeouts/cancellations, malformed/empty/extreme inputs, cross-environment assumptions).
+
 Delegate semantic review of the uncommitted working tree (`git status --short`, `git diff HEAD`, plus untracked files) to an isolated **Fresh-Context Critic Subagent** via `invoke_subagent`:
 - **Role**: `Code Critic & Quality Auditor` | **TypeName**: `research`
-- **Prompt**: include Plan Summary, Acceptance Criteria, diff/untracked files, and audit rubric (Security, Architecture & Boundaries, Reuse/DRY, Code Smells, `simplifier` & `anti-slop` targets — zero dead code or `allow(dead_code)` band-aids). Request `APPROVE | ADAPT_REQUIRED | ESCALATE` + `[CRITICAL|HIGH|MEDIUM|LOW] file:line — Category / Issue / Adaptation`.
+- **Prompt**: include Plan Summary, Acceptance Criteria, risk tier, diff/untracked files, and audit rubric (Security, Architecture & Boundaries, Reuse/DRY, Code Smells, `simplifier` & `anti-slop` targets — zero dead code or `allow(dead_code)` band-aids, plus adversarial unhappy-path gaps for high-risk changes). Request `APPROVE | ADAPT_REQUIRED | ESCALATE` + `[CRITICAL|HIGH|MEDIUM|LOW] file:line — Category / Issue / Adaptation`.
 
 **Severity-Tiered Remediation**:
 - **CRITICAL / HIGH**: mandatory auto-adapt (test + fix + re-verify); block commit if unresolved.

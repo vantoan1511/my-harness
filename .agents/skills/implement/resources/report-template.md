@@ -30,6 +30,13 @@
 | Edge Cases | [done] Pass | |
 | Self-Review & Adapt | [done] Pass | N findings adapted |
 
+## Verification Evidence
+- **Risk Tier**: [Low / High — reason]
+- **Contracts Changed**: [external APIs/schemas/behaviors changed, or "None"]
+- **Unhappy Paths Tested**: [burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"]
+- **Untested / Known Risks**: [what was NOT verified and why, or "None"]
+- **Rollback**: [revert safety / feature flag / migration reversibility]
+
 ## Self-Review & Adaptation Log
 
 | # | Severity | File | Issue | Adaptation Applied | Status |

@@ -115,5 +115,20 @@ class TestImplementSkill(unittest.TestCase):
             )
 
 
+    def test_implement_skill_has_risk_tiered_verification_evidence(self):
+        for skill_path in [self.project_skill_dir / "SKILL.md", self.template_skill_dir / "SKILL.md"]:
+            content = skill_path.read_text(encoding="utf-8")
+            self.assertIn("High risk", content)
+            self.assertIn("unhappy-path tests", content)
+        for tpl_path in [
+            self.project_skill_dir / "resources" / "report-template.md",
+            self.template_skill_dir / "resources" / "report-template.md",
+        ]:
+            content = tpl_path.read_text(encoding="utf-8")
+            self.assertIn("## Verification Evidence", content)
+            self.assertIn("Unhappy Paths Tested", content)
+            self.assertIn("Rollback", content)
+
+
 if __name__ == "__main__":
     unittest.main()

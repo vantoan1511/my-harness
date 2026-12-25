@@ -31,6 +31,13 @@ Load this file on-demand only when you need the default PR body template, final 
 ## Files Changed
 {table or summary of changed files}
 
+## Verification Evidence
+- **Risk Tier**: {Low / High — reason}
+- **Contracts Changed**: {external APIs/schemas/behaviors changed, or "None"}
+- **Unhappy Paths Tested**: {burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"}
+- **Untested / Known Risks**: {what was NOT verified, or "None"}
+- **Rollback**: {revert safety / feature flag / migration reversibility}
+
 ## Validation
 - Shift-Left Pre-Flight: Passed (zero violations)
 - Type Check & Lint: Passed
@@ -51,6 +58,13 @@ Load this file on-demand only when you need the default PR body template, final 
 - **Plan**: [plan file path] → archived to completed/
 - **Branch**: [current branch name]
 - **Status**: [done] All tasks complete, verified, committed, and PR created
+
+### Verification Evidence
+- **Risk Tier**: {Low / High — reason}
+- **Contracts Changed**: {external APIs/schemas/behaviors changed, or "None"}
+- **Unhappy Paths Tested**: {burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"}
+- **Untested / Known Risks**: {what was NOT verified, or "None"}
+- **Rollback**: {revert safety / feature flag / migration reversibility}
 
 ### Validation Summary
 | Check | Status |
