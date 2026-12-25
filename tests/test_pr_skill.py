@@ -27,5 +27,14 @@ class TestPrSkill(unittest.TestCase):
             self.assertIn("gh issue close", content)
 
 
+    def test_pr_skill_includes_verification_evidence(self):
+        for skill_path in [self.project_skill, self.template_skill]:
+            content = skill_path.read_text(encoding="utf-8")
+            self.assertIn("## Verification Evidence", content)
+            self.assertIn("Unhappy Paths Tested", content)
+            self.assertIn("Untested / Known Risks", content)
+            self.assertIn("Rollback", content)
+
+
 if __name__ == "__main__":
     unittest.main()
