@@ -76,6 +76,7 @@ Categorize changed files: source, tests, docs, config, migrations.
 ### PRP Artifacts
 
 Check for related PRP artifacts:
+- `.agents/PRPs/evidence/` — SHA-bound machine verification bundles (`capture_evidence.py render`)
 - `.agents/PRPs/reports/` — Implementation reports
 - `.agents/PRPs/plans/` — Plans that were executed
 - `.agents/PRPs/prds/` — Related PRDs
@@ -131,13 +132,22 @@ Use this default format:
 
 <table or list of changed files with change type: Added/Modified/Deleted>
 
+## AC-to-Evidence Matrix
+
+<output of `capture_evidence.py render --plan <name>` mapping each AC to test/trace/screenshot & verified HEAD SHA>
+
 ## Verification Evidence
 
 - **Risk Tier**: <Low / High — reason>
+- **Evidence Bundle**: <.agents/PRPs/evidence/<name>/evidence.json or "N/A">
 - **Contracts Changed**: <external APIs/schemas/behaviors changed, or "None">
 - **Unhappy Paths Tested**: <burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)">
 - **Untested / Known Risks**: <what was NOT verified and why, or "None">
 - **Rollback**: <revert safety / feature flag / migration reversibility>
+
+## Unverified / Human Check Required
+
+- [ ] <Explicit 2-4 step manual verification for anything machine checks could not prove, or "None">
 
 ## Testing
 

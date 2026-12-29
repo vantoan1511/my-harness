@@ -140,10 +140,18 @@ python -c "import os, subprocess, sys; p = '.agents/scripts/verify_shift_left.py
 
 ---
 
+## Verification Contract
+| AC | Proof Tag | Target (Test / Trace Command / UI States / Manual Steps) |
+|---|---|---|
+| AC-1 | `[AUTO-TEST]` | `[test_file::test_name — happy + unhappy path]` |
+| AC-2 | `[AUTO-TRACE]` | `[real boundary command / integration trace]` |
+| AC-3 | `[VISUAL]` | `[states to capture: empty, loaded, error, overflow]` |
+| AC-4 | `[MANUAL]` | `[explicit 2-3 step human check if machine cannot verify]` |
+
 ## Acceptance Criteria
 - [ ] All tasks completed
-- [ ] All validation commands pass
-- [ ] Tests written first and passing
+- [ ] All validation commands pass with SHA-bound evidence (`capture_evidence.py verify`)
+- [ ] Tests written first with recorded RED proof and passing GREEN proof
 - [ ] No type errors or lint warnings
 - [ ] Zero shift-left architectural violations
 
