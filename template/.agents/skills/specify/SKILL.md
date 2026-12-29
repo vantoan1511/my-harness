@@ -308,28 +308,44 @@ The plan must:
 
 ## Phase 5 — HANDOFF
 
-The output of `/specify` must always strictly adhere to the following Markdown heading and bullet structure without deviating or preemptively writing implementation code. Always use blank lines between sections, standard Markdown headings, and bullet lists (`- `) so that chat and markdown renderers preserve formatting without collapsing lines:
+The output of `/specify` must be **human-scannable first** (plain language, zero jargon dumps) so the user immediately understands *what* is being built/fixed and *how* before running `/implement`. Omit conditional sections (`Root Cause`, `UI Visualization`, `Algorithm`, `Sample Data`, `Risks`, `Blockers`) when they do not apply — never pad with empty filler. Always use blank lines between sections, standard Markdown headings, and bullet lists (`- `):
 
-```markdown
+````markdown
 ## Specification & Implementation Plan Ready
 
-- **Feature**: [Feature Name]
-- **Spec**: [name].prd.md
-- **Plan**: [name].plan.md
-- **Test Strategy**: [Test runners and command, e.g., cargo test, npm test, pytest]
-- **Branch Name**: [<branch-name>]
-- **Auto-Create PR**: [Yes (Seamless Mode) | No (Local-Only / --no-pr)]
-- **PR Target Branch**: [<target-branch> | N/A (local-only)]
+- **Intent**: [Feature: <short plain-language summary, e.g. Improve Add Cluster UI> | Bug Fix: <short plain-language summary, e.g. Fix cluster connection failure>]
+- **Plan**: [name].plan.md *(+ **Spec**: [name].prd.md if created)*
+- **Delivery**: Branch `[<branch-name>]` · **Auto-Create PR**: [Yes (Seamless Mode) | No (Local-Only / --no-pr)] · **PR Target Branch**: [<target-branch> | N/A (local-only)]
 
-### Contracts Defined
-- [Contract 1, e.g. API request/response schema or endpoint parameters]
-- [Contract 2, e.g. State store action or storage model]
+### Root Cause *(Bug Fix only — omit for Features)*
+- [1-2 concise bullets explaining why the bug happens and where]
 
-### Summary of Decisions
-- **[Decision Area 1]**: [Explanation of decision]
-- **[Decision Area 2]**: [Explanation of decision]
+### Approach
+- [1-3 concise bullets explaining the core solution, tailored to Feature vs. Bug Fix]
 
-### End-User Behavior & Lifecycle *(include for user-facing / stateful / migration / updater features)*
+#### UI Visualization *(required if UI changes — omit otherwise)*
+```text
+[ASCII layout / before → after mockup for key states]
+```
+
+#### Algorithm / Flow *(required if logic/state/control-flow changes — omit otherwise)*
+```text
+// Concise pseudo-code showing the core logic step-by-step
+```
+
+#### Sample Data by Case *(include if data transformation, API payloads, or edge cases apply — omit otherwise)*
+| Case | Input | Expected Output |
+|---|---|---|
+| Happy path | `...` | `...` |
+| Edge / Error case | `...` | `...` |
+
+### Risks *(include only if applicable)*
+- **[Risk]**: [Impact & mitigation / rollback]
+
+### Blockers *(include only if applicable)*
+- **[Blocker]**: [Prerequisite issue, external dependency, or open constraint]
+
+### End-User Behavior & Lifecycle *(include only for user-facing / stateful / migration / updater features)*
 - **Upgrade / Migration Path**: [What existing users/installs experience, or N/A]
 - **Cleanup / Rollback / Runtime Behavior**: [Artifact cleanup, restart/background behavior, or failure fallback]
 
@@ -341,7 +357,7 @@ The output of `/specify` must always strictly adhere to the following Markdown h
 > /implement @.agents/PRPs/plans/{name}.plan.md
 > ```
 > Starting execution in a fresh session eliminates planning clutter, prevents context rot, and reduces LLM response latency.
-```
+````
 
 *(When generating the actual handoff, `/implement @.agents/PRPs/plans/{name}.plan.md` automatically picks up `Branch Name`, `Auto-Create PR`, and `Base Branch` from the plan metadata; you may also include explicit `--no-pr` / `--no-commit` / `--base <target-branch>` flags in the command when non-default options were selected.)*
 
@@ -362,3 +378,4 @@ Before reporting completion of the specify workflow:
 - [ ] Plan was generated and saved to `.agents/PRPs/plans/{name}.plan.md` with `Branch Name`, `Auto-Create PR`, and `Base Branch` in `## Metadata`.
 - [ ] Every AC has a concrete **Verification Contract** proof tag (`[AUTO-TEST]`, `[AUTO-TRACE]`, `[VISUAL]`, or `[MANUAL]`) and target.
 - [ ] Every task in the plan has a concrete `TEST_FIRST` specification and `MICRO_VALIDATE` command.
+- [ ] Phase 5 handoff clearly states the intent (`Feature:` or `Bug Fix:`), root cause (if bug fix), approach (with UI ASCII visual, pseudo-code, and sample data where applicable), risks/blockers (if any), and the copyable `/implement` command.
