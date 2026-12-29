@@ -17,7 +17,7 @@ Execute a plan file step-by-step with continuous validation, then seamlessly com
    - **Spike / Local-Only Mode** (`--no-pr`, `--local`, `--spike`, or plan metadata `Auto-Create PR: false` / `auto_create_pr: false` / `spike: true` / `local: true`): validate and commit locally in Phase 6, **skip Phase 7 & Phase 9**, and output:
      `[Spike Completed] Local changes verified and committed locally on branch <branch>. No remote PR was created.`
    - **Uncommitted Local Mode** (`--no-commit` with Spike/Local): keep changes uncommitted/staged in Phase 6 and skip Phase 7 & Phase 9.
-   - Optional `--base <branch>` overrides base branch resolution.
+   - Optional `--base <branch>` overrides base branch resolution; `--test-gate` pauses after Phase 3 RED tests for user review before writing production code.
 3. **Read the plan** and extract: Metadata (`Branch Name` / `branch_name`, `Base Branch` / `base_branch`, `GitHub Issue`, `Parent Epic`, `Auto-Create PR`), Summary, Patterns/MIRROR, Files to Change, Step-by-Step Tasks, Validation Commands, and Acceptance Criteria. Stop with an error if the plan is missing/invalid.
 
 ---
@@ -37,7 +37,7 @@ Execute a plan file step-by-step with continuous validation, then seamlessly com
 
 For each task in **Step-by-Step Tasks**:
 1. **Read MIRROR / target symbols first** before writing tests or code (avoid guessing helper names or enum variants).
-2. **TDD (RED → GREEN)**: write failing tests from `TEST_FIRST`, confirm failure, then implement minimal code to pass.
+2. **TDD (RED → GREEN) with RED-Proof**: write failing tests from `TEST_FIRST`, record the real failure via `capture_evidence.py record --plan <name> --step <task>-red --phase red --expect-fail --ac <ACs> --cmd "<test-cmd>"` (checking `.agents/scripts/` then `~/.gemini/config/plugins/my-harness/scripts/`). If `--test-gate` is set or the plan is **High Risk**, pause via `ask_question` so the user can review the RED test cases/assertions before implementing production code. Then implement minimal code to pass.
 3. **Micro-validate immediately** after edits:
    - Run `verify_shift_left.py --changed` (checking `.agents/scripts/` then `~/.gemini/config/plugins/my-harness/scripts/`).
    - Run the task's `MICRO_VALIDATE` (or fast type-check + targeted test). Fix any failure before moving on.
@@ -56,13 +56,17 @@ Keep multi-turn context lean ($O(\text{turns} \times \text{context})$):
 
 ---
 
-## Phase 4 — VALIDATE
+## Phase 4 — VALIDATE (No Artifact, No Pass)
 
-Run the full verification suite cleanly with zero errors/warnings:
+Run the full verification suite via `capture_evidence.py record --plan <name> --step <id> --phase <phase> --ac <ACs> --cmd "<cmd>"` (never hand-type `Pass` without machine-recorded evidence):
 - **Level 0**: `verify_shift_left.py --changed` (zero architectural/pattern violations).
 - **Level 1**: Type check & lint (`verify_shift_left.py --lint --type-check`, or native `cargo clippy --workspace --all-targets -- -D warnings`, `npm run lint`, etc.).
 - **Level 2**: Full unit test suite (`--quiet` / `-q`).
-- **Level 3–5**: Build check, integration tests (if applicable), and plan edge cases.
+- **Level 3–5 (Backend & UI Proof)**:
+  - **Backend / Logic**: build check + real-boundary integration/trace command (`--phase integration`, happy + unhappy path).
+  - **UI (Web)**: capture state screenshots + zero console/4xx-5xx errors via Chrome DevTools/Playwright (`--phase ui --artifact <screenshot-path>`).
+  - **UI (Native / GPUI)**: headless UI tests (`#[gpui::test]` asserting state/focus/scroll/bounds) + visual snapshot artifact when available, or explicit numbered steps in `Unverified / Human Check Required`.
+- Run `capture_evidence.py verify --plan <name> --require-red --allow-dirty` before Phase 6; after committing in Phase 6, ensure evidence matches `HEAD` SHA (`capture_evidence.py verify --plan <name> --require-red`) before opening a PR in Phase 7.
 
 ---
 
@@ -90,7 +94,7 @@ Delegate semantic review of the uncommitted working tree (`git status --short`, 
 
 ## Phase 5 — REPORT & ARCHIVE
 
-1. Write `.agents/PRPs/reports/{plan-name}-report.md` following [`resources/report-template.md`](./resources/report-template.md).
+1. Write `.agents/PRPs/reports/{plan-name}-report.md` following [`resources/report-template.md`](./resources/report-template.md), embedding `capture_evidence.py render --plan <name>` into `## AC-to-Evidence Matrix` and listing any machine-unverified checks under `## Unverified / Human Check Required`.
 2. Update source PRD phase status to `complete` (if applicable).
 3. Run `python .agents/scripts/curate_knowledge.py --persist` (if script exists).
 4. Archive plan to `.agents/PRPs/plans/completed/`.
@@ -110,7 +114,7 @@ Delegate semantic review of the uncommitted working tree (`git status --short`, 
 
 1. Verify preconditions: current branch `≠ <base-branch>`, clean working tree, commits ahead of `origin/<base-branch>`.
 2. Check for an existing PR (`gh pr view --json number,url`). If one exists, run `git push origin HEAD` and go to Phase 8.
-3. Discover `.github/PULL_REQUEST_TEMPLATE*` (fallback: `resources/templates-and-reference.md`). For linked `GitHub Issue #<issue>`, include `Closes #<issue>` and verified `- [x]` Acceptance Criteria.
+3. Discover `.github/PULL_REQUEST_TEMPLATE*` (fallback: `resources/templates-and-reference.md`). For linked `GitHub Issue #<issue>`, include `Closes #<issue>`, verified `- [x]` Acceptance Criteria, the SHA-bound `## AC-to-Evidence Matrix` (`capture_evidence.py render`), and `## Unverified / Human Check Required`.
 4. Push (`git push -u origin HEAD`; if diverged, `git fetch origin && git rebase origin/<base-branch>` then push).
 5. Write the PR body to a temporary/scratch file and create via `gh pr create --title "{title}" --base <base-branch> --body-file <path>` (never inline multi-line `--body` on Windows PowerShell 5.1).
 6. Verify PR metadata and check `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`:

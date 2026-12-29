@@ -30,12 +30,22 @@
 | Edge Cases | [done] Pass | |
 | Self-Review & Adapt | [done] Pass | N findings adapted |
 
+## AC-to-Evidence Matrix
+<!-- Paste output of `capture_evidence.py render --plan <name>` (SHA-bound; do not hand-type Pass) -->
+| AC | Proof Tag | Step / Command | Exit | SHA | Artifacts |
+|---|---|---|---|---|---|
+| AC-1 | `[AUTO-TEST]` | `[step]` | `0` | `[sha]` | `[path or -]` |
+
 ## Verification Evidence
 - **Risk Tier**: [Low / High — reason]
+- **Evidence Bundle**: `.agents/PRPs/evidence/{plan-name}/evidence.json` (verified at `HEAD` SHA)
 - **Contracts Changed**: [external APIs/schemas/behaviors changed, or "None"]
 - **Unhappy Paths Tested**: [burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"]
 - **Untested / Known Risks**: [what was NOT verified and why, or "None"]
 - **Rollback**: [revert safety / feature flag / migration reversibility]
+
+## Unverified / Human Check Required
+- [ ] [Explicit manual step 1 for anything machine checks could not prove (e.g. visual DPI feel, animation, live external service), or "None — 100% machine-verified"]
 
 ## Self-Review & Adaptation Log
 

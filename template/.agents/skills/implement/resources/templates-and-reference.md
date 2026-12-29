@@ -31,12 +31,19 @@ Load this file on-demand only when you need the default PR body template, final 
 ## Files Changed
 {table or summary of changed files}
 
+## AC-to-Evidence Matrix
+{Paste output of `capture_evidence.py render --plan <name>` — SHA-bound, never hand-typed}
+
 ## Verification Evidence
 - **Risk Tier**: {Low / High — reason}
+- **Evidence Bundle**: `.agents/PRPs/evidence/{name}/evidence.json` (verified at `HEAD` SHA)
 - **Contracts Changed**: {external APIs/schemas/behaviors changed, or "None"}
 - **Unhappy Paths Tested**: {burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"}
 - **Untested / Known Risks**: {what was NOT verified, or "None"}
 - **Rollback**: {revert safety / feature flag / migration reversibility}
+
+## Unverified / Human Check Required
+- [ ] {Concrete 2-4 step manual check for anything not machine-verified, or "None"}
 
 ## Validation
 - Shift-Left Pre-Flight: Passed (zero violations)
@@ -59,12 +66,19 @@ Load this file on-demand only when you need the default PR body template, final 
 - **Branch**: [current branch name]
 - **Status**: [done] All tasks complete, verified, committed, and PR created
 
-### Verification Evidence
+### AC-to-Evidence Matrix
+{Paste output of `capture_evidence.py render --plan <name>` — SHA-bound, never hand-typed}
+
+## Verification Evidence
 - **Risk Tier**: {Low / High — reason}
+- **Evidence Bundle**: `.agents/PRPs/evidence/{name}/evidence.json` (verified at `HEAD` SHA)
 - **Contracts Changed**: {external APIs/schemas/behaviors changed, or "None"}
 - **Unhappy Paths Tested**: {burst/concurrency, idempotency, timeouts, malformed inputs, cross-env — or "N/A (low risk)"}
 - **Untested / Known Risks**: {what was NOT verified, or "None"}
 - **Rollback**: {revert safety / feature flag / migration reversibility}
+
+## Unverified / Human Check Required
+- [ ] {Concrete 2-4 step manual check for anything not machine-verified, or "None"}
 
 ### Validation Summary
 | Check | Status |

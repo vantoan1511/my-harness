@@ -169,7 +169,7 @@ def repair_project_structure(target_agents: Path, dry_run: bool = False) -> dict
     return summary
 
 def repair_project_scripts(target_agents: Path, template_agents: Path, dry_run: bool = False) -> dict:
-    core_scripts = ["verify_shift_left.py", "shift_left_hook.py", "memory_logger.py", "curate_knowledge.py", "gh_project.py"]
+    core_scripts = ["verify_shift_left.py", "shift_left_hook.py", "memory_logger.py", "curate_knowledge.py", "gh_project.py", "capture_evidence.py"]
     summary = {"restored_scripts": [], "existing_scripts": []}
     scripts_dir = target_agents / "scripts"
     if not dry_run:
@@ -1013,7 +1013,7 @@ def cmd_doctor(args):
             print(f"{COLOR_YELLOW}[WARN]{COLOR_RESET} Missing file: .agents/{json_file}")
 
     # 3. Scripts check
-    for s in ("verify_shift_left.py", "shift_left_hook.py", "memory_logger.py", "curate_knowledge.py", "gh_project.py"):
+    for s in ("verify_shift_left.py", "shift_left_hook.py", "memory_logger.py", "curate_knowledge.py", "gh_project.py", "capture_evidence.py"):
         sp = target_agents / "scripts" / s
         if sp.exists():
             print(f"{COLOR_GREEN}[PASS]{COLOR_RESET} Script present: .agents/scripts/{s}")

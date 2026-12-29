@@ -272,10 +272,11 @@ export interface ActionResponse {
 - **Failure Modes & Rollback**: [Timeout/network error, double-submit/idempotency, race condition, partial failure, and safe rollback/feature-flag strategy]
 - **PR Slicing**: [Single PR, or vertical slices if > ~400 LOC / multi-layer: Slice 1 Prep/Refactor → Slice 2 Core + Tests → Slice 3 Wiring]
 
-## 6. Acceptance Criteria
-- [ ] AC-1: [Specific testable condition]
-- [ ] AC-2: [Specific testable condition]
-- [ ] AC-3: Zero architectural violations (verify_shift_left.py passes)
+## 6. Acceptance Criteria & Verification Contract
+Every AC must declare how it will be proven (`[AUTO-TEST]`, `[AUTO-TRACE]`, `[VISUAL]`, or `[MANUAL]`):
+- [ ] AC-1 `[AUTO-TEST]`: [Specific testable condition + target test/assertion]
+- [ ] AC-2 `[AUTO-TRACE|VISUAL]`: [Real boundary trace command or UI states to capture: empty/loading/error/loaded]
+- [ ] AC-3 `[AUTO-TEST]`: Zero architectural violations (`verify_shift_left.py` passes)
 ```
 
 ---
@@ -301,7 +302,7 @@ The plan must:
    - `TEST_FIRST`: specific test file path, test name, input fixture, expected assertion
    - `IMPLEMENT`: minimal code instructions to make test pass
    - `MICRO_VALIDATE`: fast check command (`npm test`, `pytest`, `cargo test`, or `verify_shift_left.py --changed` from `.agents/scripts/` or `~/.gemini/config/plugins/my-harness/scripts/`)
-5. Include the Level 0 Pre-Flight Scanner in validation commands.
+5. Include a `## Verification Contract` table mapping every AC to its proof tag (`[AUTO-TEST]`, `[AUTO-TRACE]`, `[VISUAL]`, `[MANUAL]`) and concrete proof target (test name, trace command, UI states, or manual steps), plus the Level 0 Pre-Flight Scanner in validation commands.
 
 ---
 
@@ -359,4 +360,5 @@ Before reporting completion of the specify workflow:
 - [ ] Interface contracts and data models are explicitly documented in the spec/plan.
 - [ ] Linked GitHub Issue was updated via `gh issue edit --body-file` (or standalone `.prd.md` saved to `.agents/PRPs/prds/{name}.prd.md` when no issue exists).
 - [ ] Plan was generated and saved to `.agents/PRPs/plans/{name}.plan.md` with `Branch Name`, `Auto-Create PR`, and `Base Branch` in `## Metadata`.
+- [ ] Every AC has a concrete **Verification Contract** proof tag (`[AUTO-TEST]`, `[AUTO-TRACE]`, `[VISUAL]`, or `[MANUAL]`) and target.
 - [ ] Every task in the plan has a concrete `TEST_FIRST` specification and `MICRO_VALIDATE` command.
